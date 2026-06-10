@@ -7,7 +7,7 @@ from src.baseline import fit_baseline, predict_baseline
 from src.experiments import log_experiment
 import joblib
 
-FEATURES_LABEL = "carrier_ohe + dow_ohe + hour_sin/hour_cos + is_weekend"
+FEATURES_LABEL = "carrier_ohe+dow_ohe+hour_sin/hour_cos+is_weekend+origin_ohe+dest_ohe"
 
 if __name__ == "__main__":
     df_train, df_val, _  = load_train_val_test()
