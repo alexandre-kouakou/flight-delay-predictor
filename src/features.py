@@ -1,7 +1,20 @@
 import pandas as pd
 import numpy as np
 
-def build_features(df):
+def compute_train_stats(df):
+    """
+    Compute training statistics for the model.
+    """
+    overall_delay_rate = df["is_delayed"].mean()
+    origin_delay_rate = df.groupby("ORIGIN")["is_delayed"].mean()
+    dest_delay_rate = df.groupby("DEST")["is_delayed"].mean()
+    return {
+        "origin_delay_rate": origin_delay_rate,
+        "dest_delay_rate": dest_delay_rate,
+        "fallback": overall_delay_rate
+    }
+
+def build_features(df, train_stats = None):
     """
     Build feature matrix for delay prediction.
 
@@ -32,8 +45,8 @@ def build_features(df):
 
     dfX = pd.get_dummies(dfX, columns = ["OP_UNIQUE_CARRIER"])
     dfX = pd.get_dummies(dfX, columns = ["DAY_OF_WEEK"], prefix = "DOW")
-    dfX = pd.get_dummies(dfX, columns = ["ORIGIN"])
-    dfX = pd.get_dummies(dfX, columns = ["DEST"])
+    dfX["origin_delay_rate"] = dfX["ORIGIN"].map(train_stats["origin_delay_rate"]).fillna(train_stats["fallback"])
+    dfX["dest_delay_rate"] = dfX["DEST"].map(train_stats["dest_delay_rate"]).fillna(train_stats["fallback"])
     
     dfX['dep_hour_sin'] = np.sin(2 * np.pi * dfX['dep_hour'] / 24)
     dfX['dep_hour_cos'] = np.cos(2 * np.pi * dfX['dep_hour'] / 24)

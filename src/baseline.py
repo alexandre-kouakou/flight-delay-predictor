@@ -13,7 +13,7 @@ def predict_baseline(baseline, df):
     """
     predictions = df.merge(
         baseline["rates"].rename("baseline_proba").reset_index(),
-        on=["OP_UNIQUE_CARRIER", "ORIGIN"],
-        how="left",
+        on = ["OP_UNIQUE_CARRIER", "ORIGIN"],
+        how = "left",
     )["baseline_proba"]
     return predictions.fillna(baseline["fallback"])
