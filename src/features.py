@@ -50,6 +50,8 @@ def build_features(df, train_stats = None):
     
     dfX['dep_hour_sin'] = np.sin(2 * np.pi * dfX['dep_hour'] / 24)
     dfX['dep_hour_cos'] = np.cos(2 * np.pi * dfX['dep_hour'] / 24)
-    dfX = dfX.drop('dep_hour', axis=1)
+    dfX = dfX.drop('dep_hour', axis = 1)
+    dfX = dfX.drop('ORIGIN', axis = 1)
+    dfX = dfX.drop('DEST', axis = 1)
 
     return (dfX, df["is_delayed"])
