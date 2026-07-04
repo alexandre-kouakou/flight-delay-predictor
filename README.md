@@ -20,3 +20,4 @@ Decision: Cancelled and diverted flights excluded from modeling — they represe
 
 Findings:
           - Model and baseline both degrade on February (val) compared to March (test) by ~3-4 AUC points. Suggests weather variability is unmodeled and that performance is month-sensitive.
+          - Airport identity (both one-hot and target-encoded) does not lift val AUC beyond what carrier + temporal features already provide. Suggests airport effects are largely absorbed by carrier and hour-of-day. Do not pursue further airport-based features without a different framing (e.g., real-time airport congestion).
