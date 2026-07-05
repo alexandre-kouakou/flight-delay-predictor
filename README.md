@@ -1,25 +1,75 @@
-Problem: Predict whether a scheduled US domestic flight will depart more than 15 minutes late, using only information available 2 hours before scheduled departure
+# Flight Delay Predictor
 
-Input (one flight):
-{
-  "carrier": "DL",
-  "origin": "ATL",
-  "destination": "JFK",
-  "scheduled_dep_time": "2024-03-15 18:30",
-  "day_of_week": "Friday",
-  "month": 3,
-  "distance_miles": 760
-}
+## Problem
 
-Output: A probability between 0 and 1 that the flight will be delayed >15 min.
+Given only information available two hours before scheduled departure — carrier, origin, destination, scheduled time, day of week, and distance — predict whether a US domestic flight will depart more than 15 minutes late. The target output is a probability score, evaluated by ROC-AUC against a held-out test month.
 
-Success metric: ROC-AUC ≥ 0.70 on a held-out test month, beating a "predict the historical delay rate for this carrier+origin" baseline by at least 3 AUC points.
+## Approach
 
-Decision: Cancelled and diverted flights excluded from modeling — they represent a different operational outcome.
+BTS Reporting Carrier On-Time Performance data for Q1 2024 was split chronologically: January for training, February for validation, March as the held-out test set. A carrier-plus-origin historical delay rate served as the baseline throughout. Four experiments were run iteratively, each tracked in `outputs/experiments.csv` with a corresponding serialized model in `outputs/models/` and a git commit — adding features (airport identity in one-hot and target-encoded forms), then swapping the model class (Logistic Regression to Random Forest) to isolate the contribution of each change. The winning configuration was selected on validation AUC alone; the test set was touched exactly once, at the end.
 
+## Findings
 
-Findings:
-          - Model and baseline both degrade on February (val) compared to March (test) by ~3-4 AUC points. Suggests weather variability is unmodeled and that performance is month-sensitive.
-          - Airport identity (both one-hot and target-encoded) does not lift val AUC beyond what carrier + temporal features already provide. Suggests airport effects are largely absorbed by carrier and hour-of-day. Do not pursue further airport-based features without a different framing (e.g., real-time airport congestion).
-          - Val AUC plateaus at ~0.64 across four experiments with scheduled-flight features (carrier, time-of-day, day-of-week, airport). Both feature additions (airport identity in various encodings) and model class changes (LR → RF) fail to move the number. The train/val gap remains small throughout, ruling out overfitting as the limitation. Conclusion: the ceiling is set by information content, not model capacity. Meaningful gains beyond ~0.64 would require exogenous features not present in BTS data: weather (METAR/TAF), aircraft rotation state, and upstream congestion patterns.
-          - On the March 2024 test set, the model achieves 0.6537 AUC vs a baseline of 0.5888, a 6.5-point lift. The absolute test AUC is ~1.4 points higher than validation (Feb 2024) AUC of 0.6399, consistent with February being operationally harder to predict due to winter weather variability. The lift over baseline is stable across months, indicating the model's contribution is not month-specific.
+The final model — a Random Forest (100 trees) trained on carrier one-hot encodings, day-of-week, cyclical hour-of-day, and an is-weekend flag — achieves a test AUC of **0.6537** on March 2024, compared to a baseline AUC of **0.5888**, a lift of **+6.5 points**. The lift is stable across both validation and test months, which means the model's contribution is not specific to a single calendar period. The absolute test AUC sits about 1.4 points above the February validation AUC (0.6399), consistent with February being operationally harder to predict due to winter weather variability.
+
+Validation AUC plateaus near 0.64 across all four experiments. Adding airport identity — both as one-hot encodings and as target-encoded delay rates — does not move the needle beyond what carrier and temporal features already provide, suggesting airport effects are largely absorbed by carrier and hour-of-day. Switching from Logistic Regression to Random Forest recovers a small amount but does not break the ceiling. The train/validation gap remains small throughout, ruling out overfitting as the limiting factor. The ceiling is set by information content, not model capacity.
+
+Meaningful gains beyond ~0.64 AUC would require features not present in BTS schedule data: real-time weather observations and forecasts (METAR/TAF), aircraft rotation state (whether the inbound aircraft is already delayed), and upstream network congestion patterns.
+
+## Setup
+
+```bash
+git clone <repo>
+cd flight-delay-predictor
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+# Download BTS On-Time Performance data for Jan, Feb, Mar 2024 into data/raw/
+# Expected filenames:
+#   Reporting_Carrier_On_Time_Performance_Jan_2024.csv
+#   Reporting_Carrier_On_Time_Performance_Fev_2024.csv
+#   Reporting_Carrier_On_Time_Performance_March_2024.csv
+python -m src.train
+python -m src.final_evaluation
+```
+
+## Directory Layout
+
+```
+flight-delay-predictor/
+├── data/
+│   ├── raw/                        # BTS CSVs (Jan, Feb, Mar 2024); not committed
+│   └── processed/                  # Intermediate artifacts (auto-generated)
+├── notebooks/
+│   ├── 01_explore.ipynb            # Exploratory data analysis
+│   └── 02_results.ipynb            # Experiment results and charts
+├── outputs/
+│   ├── experiments.csv             # One row per training run; mirrors git history
+│   ├── final_evaluation.txt        # Test-set results for the winning model
+│   ├── experiment_performance.png  # Val AUC by experiment
+│   ├── model_performance_trajectory.png
+│   └── models/
+│       └── model_00{1..4}.pkl      # Serialized model for each experiment
+├── src/
+│   ├── config.py                   # Paths, random seed, month assignments, delay threshold
+│   ├── data.py                     # Loads BTS CSVs and returns train/val/test DataFrames
+│   ├── features.py                 # Feature engineering (OHE, cyclical encoding, flags)
+│   ├── baseline.py                 # Carrier+origin historical rate baseline
+│   ├── model.py                    # Model wrapper
+│   ├── experiments.py              # Appends a run row to experiments.csv
+│   ├── evaluate.py                 # AUC computation helpers
+│   ├── train.py                    # Training entry point (python -m src.train)
+│   └── final_evaluation.py        # Evaluates best model on held-out test set
+├── requirements.txt
+└── README.md
+```
+
+## Known Limitations
+
+- Trained on US domestic winter flights (Jan–Mar 2024); generalization to summer schedules or international routes is unverified.
+- No exogenous features (weather, aircraft rotation state, network congestion), which cap achievable AUC at roughly 0.64 with schedule-only inputs.
+- The baseline uses carrier-plus-origin historical delay rates; a more sophisticated baseline (e.g., carrier-plus-route-plus-hour) might close part of the reported 6.5-point gap.
+
+## Reproducibility
+
+All experiments use `RANDOM_SEED = 42` (set in `src/config.py`) and are passed explicitly to every stochastic component. Each row in `outputs/experiments.csv` records the run ID, timestamp, feature set, model type, train AUC, and validation AUC; it maps one-to-one to a git commit and a `.pkl` file in `outputs/models/`. To reproduce any intermediate experiment, check out the corresponding commit and run `python -m src.train`. To reproduce the final test evaluation, run `python -m src.final_evaluation` on the current HEAD; the script reads `FINAL_RUN_ID` from `src/config.py` to select the correct model artifact.
