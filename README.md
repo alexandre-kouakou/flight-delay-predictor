@@ -16,6 +16,10 @@ Validation AUC plateaus near 0.64 across all four experiments. Adding airport id
 
 Meaningful gains beyond ~0.64 AUC would require features not present in BTS schedule data: real-time weather observations and forecasts (METAR/TAF), aircraft rotation state (whether the inbound aircraft is already delayed), and upstream network congestion patterns.
 
+![Model performance trajectory](outputs/model_performance_trajectory.png)
+
+![Validation AUC by experiment](outputs/experiment_performance.png)
+
 ## Setup
 
 ```bash
@@ -28,7 +32,7 @@ pip install -r requirements.txt
 # Expected filenames:
 #   Reporting_Carrier_On_Time_Performance_Jan_2024.csv
 #   Reporting_Carrier_On_Time_Performance_Fev_2024.csv
-#   Reporting_Carrier_On_Time_Performance_March_2024.csv
+#   Reporting_Carrier_On_Time_Performance_Mar_2024.csv
 python -m src.train
 python -m src.final_evaluation
 ```
@@ -55,11 +59,12 @@ flight-delay-predictor/
 │   ├── data.py                     # Loads BTS CSVs and returns train/val/test DataFrames
 │   ├── features.py                 # Feature engineering (OHE, cyclical encoding, flags)
 │   ├── baseline.py                 # Carrier+origin historical rate baseline
-│   ├── model.py                    # Model wrapper
 │   ├── experiments.py              # Appends a run row to experiments.csv
 │   ├── evaluate.py                 # AUC computation helpers
 │   ├── train.py                    # Training entry point (python -m src.train)
 │   └── final_evaluation.py        # Evaluates best model on held-out test set
+├── tests/
+│   ├── test_features.py
 ├── requirements.txt
 └── README.md
 ```
