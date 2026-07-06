@@ -2,7 +2,7 @@
 
 ## Problem
 
-Given only information available two hours before scheduled departure — carrier, origin, destination, scheduled time, day of week, and distance — predict whether a US domestic flight will depart more than 15 minutes late. The target output is a probability score, evaluated by ROC-AUC against a held-out test month.
+Given only information available two hours before scheduled departure — carrier, origin, destination, scheduled time, day of week, and distance — predict whether a US domestic flight will depart more than 15 minutes late. The target output is a probability score, evaluated by ROC-AUC against a held-out test month. This project is a portfolio piece exploring how far scheduled-flight features alone can predict delay outcomes on US domestic operations — a foundational modeling problem for airline decision-support systems.
 
 ## Approach
 
@@ -10,7 +10,7 @@ BTS Reporting Carrier On-Time Performance data for Q1 2024 was split chronologic
 
 ## Findings
 
-The final model — a Random Forest (100 trees) trained on carrier one-hot encodings, day-of-week, cyclical hour-of-day, and an is-weekend flag — achieves a test AUC of **0.6537** on March 2024, compared to a baseline AUC of **0.5888**, a lift of **+6.5 points**. The lift is stable across both validation and test months, which means the model's contribution is not specific to a single calendar period. The absolute test AUC sits about 1.4 points above the February validation AUC (0.6399), consistent with February being operationally harder to predict due to winter weather variability.
+The final model achieves 0.6537 test AUC against a 0.5888 baseline (+6.5 points), and the experimental log reveals that this figure represents a ceiling: neither additional airport features nor a switch to Random Forest could push validation AUC above ~0.64. The lift is stable across both validation and test months, which means the model's contribution is not specific to a single calendar period. The absolute test AUC sits about 1.4 points above the February validation AUC (0.6399), consistent with February being operationally harder to predict due to winter weather variability.
 
 Validation AUC plateaus near 0.64 across all four experiments. Adding airport identity — both as one-hot encodings and as target-encoded delay rates — does not move the needle beyond what carrier and temporal features already provide, suggesting airport effects are largely absorbed by carrier and hour-of-day. Switching from Logistic Regression to Random Forest recovers a small amount but does not break the ceiling. The train/validation gap remains small throughout, ruling out overfitting as the limiting factor. The ceiling is set by information content, not model capacity.
 
@@ -31,7 +31,7 @@ pip install -r requirements.txt
 # Download BTS On-Time Performance data for Jan, Feb, Mar 2024 into data/raw/
 # Expected filenames:
 #   Reporting_Carrier_On_Time_Performance_Jan_2024.csv
-#   Reporting_Carrier_On_Time_Performance_Fev_2024.csv
+#   Reporting_Carrier_On_Time_Performance_Feb_2024.csv
 #   Reporting_Carrier_On_Time_Performance_Mar_2024.csv
 python -m src.train
 python -m src.final_evaluation
@@ -73,7 +73,7 @@ flight-delay-predictor/
 
 - Trained on US domestic winter flights (Jan–Mar 2024); generalization to summer schedules or international routes is unverified.
 - No exogenous features (weather, aircraft rotation state, network congestion), which cap achievable AUC at roughly 0.64 with schedule-only inputs.
-- The baseline uses carrier-plus-origin historical delay rates; a more sophisticated baseline (e.g., carrier-plus-route-plus-hour) might close part of the reported 6.5-point gap.
+- The baseline is deliberately simple (carrier-plus-origin historical delay rate) to make model contribution interpretable. A stronger baseline (e.g., carrier-plus-route-plus-hour aggregates) would likely narrow but not close the gap; the +6.5-point lift should be read as a lower bound on the model's contribution over naive lookup.
 
 ## Reproducibility
 

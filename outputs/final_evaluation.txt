@@ -1,0 +1,14 @@
+Final Evaluation Report
+=======================
+Date: 2026-07-04
+Model: model_004 (RandomForest, n=100)
+Features: carrier_ohe+dow_ohe+hour_sincos+is_weekend
+Split: train=Jan 2024, val=Feb 2024, test=Mar 2024
+
+Test AUC (model):    0.6537
+Test AUC (baseline): 0.5888
+Lift over baseline:  +6.5 points
+
+Val AUC (from log):  0.6399
+Baseline val AUC:    0.5747
+Val lift over baseline: +6.5 points

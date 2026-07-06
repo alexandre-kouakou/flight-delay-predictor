@@ -1,0 +1,5 @@
+run_id,timestamp,features_used,model_type,train_auc,val_auc,baseline_val_auc,notes
+1,2026-06-10T18:14:24,carrier_ohe + dow_ohe + hour_sin/hour_cos + is_weekend,LogisticRegression,0.6380390497051347,0.6369550172499356,0.5747419124503562,three-way split baseline
+2,2026-06-10T21:14:58,carrier_ohe+dow_ohe+hour_sin/hour_cos+is_weekend+origin_ohe+dest_ohe,LogisticRegression,0.6557507049947431,0.6339382879844774,0.5747419124503562,three-way split baseline
+3,2026-07-04T14:18:22,carrier_ohe+dow_ohe+hour_sin/hour_cos+is_weekend+origin_rate+dest_rate,LogisticRegression,0.6517209177626404,0.6327307221464724,0.5747419124503562,target-encoded airport effects (replacing one-hots)
+4,2026-07-04T14:55:11,carrier_ohe+dow_ohe+hour_sin/hour_cos+is_weekend,RandomForestClassifier_n100,0.6604904988162097,0.6399212708284638,0.5747419124503562,model swap: LR → RF on Row 001 features to test if interactions matter

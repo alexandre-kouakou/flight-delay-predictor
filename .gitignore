@@ -1,6 +1,21 @@
+# Data — regenerable, too large for git
 data/
-outputs/
+
+# Python noise
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
 .venv/
+
+# Outputs — ignore by default, then explicitly include deliverables
+outputs/*
+!outputs/experiments.csv
+!outputs/final_evaluation.txt
+!outputs/model_performance_trajectory.png
+!outputs/experiment_performance.png
+!outputs/models/
+outputs/models/*
+!outputs/models/*.pkl
+
+# OS junk
+.DS_Store
